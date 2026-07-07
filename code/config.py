@@ -1,39 +1,47 @@
 """
-Performance Sheet Generator
+Performance X
 Configuration
 """
 
-# -------------------------------------------------
-# Input / Output
-# -------------------------------------------------
-
-MOVIE_FILE = "../input/500.mov"
-
-OUTPUT_FOLDER = "../output"
+from pathlib import Path
 
 # -------------------------------------------------
-# Performance Crop
+# Project paths
+# -------------------------------------------------
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+CODE_DIR = PROJECT_ROOT / "code"
+INPUT_DIR = PROJECT_ROOT / "input"
+OUTPUT_DIR = PROJECT_ROOT / "output"
+ASSETS_DIR = PROJECT_ROOT / "assets"
+
+# -------------------------------------------------
+# Input Files
+# -------------------------------------------------
+
+MOVIE_FILE = INPUT_DIR / "500.mov"
+AUDIO_FILE = INPUT_DIR / "SwagHeroClip3.wav"
+
+# -------------------------------------------------
+# ROI
 # -------------------------------------------------
 
 ROI_X = 631
 ROI_Y = 1598
-
 ROI_WIDTH = 440
 ROI_HEIGHT = 313
 
 # -------------------------------------------------
-# Contact Sheet
+# Timing
 # -------------------------------------------------
 
-THUMB_WIDTH = 500
-THUMB_HEIGHT = 356
+FPS = 24
+FRAMES_PER_PAGE = 24
 
-COLUMNS = 4
+# -------------------------------------------------
+# Page
+# -------------------------------------------------
 
-PAGE_WIDTH = 2480
-PAGE_HEIGHT = 3508
-
-MARGIN = 80
-
-H_GAP = 40
-V_GAP = 80
+PAGE_WIDTH = 3508
+PAGE_HEIGHT = 2480

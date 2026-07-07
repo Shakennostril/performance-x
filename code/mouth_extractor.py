@@ -12,7 +12,7 @@ class MouthExtractor:
 
     def __init__(self, movie_file):
 
-        self.cap = cv2.VideoCapture(movie_file)
+        self.cap = cv2.VideoCapture(str(movie_file))
 
         if not self.cap.isOpened():
             raise RuntimeError(f"Couldn't open {movie_file}")

@@ -1,22 +1,23 @@
 from page_builder import PageBuilder
 from renderer import Renderer
+import config
 
 builder = PageBuilder()
 
 page = builder.build(0)
 
+page.dialogue = "Dialogue goes here..."
+
 renderer = Renderer()
 
-renderer.draw_grid()
+renderer.render(page)
 
-renderer.draw_dialogue(
-    "Dialogue goes here..."
+renderer.save(
+    config.OUTPUT_DIR / "page0001.png"
 )
-
-renderer.draw_mouths(page)
-
-renderer.save("../output/page0001.png")
 
 builder.close()
 
-print("Done.")
+print()
+print("Performance X")
+print("Page generated.")

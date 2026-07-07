@@ -1,57 +1,163 @@
 """
 layout.py
 
-Calculates where thumbnails should be placed on a page.
+Performance X
+Page Layout Engine
+
+All page geometry lives here.
+
+Nothing in the renderer should contain hard-coded coordinates.
 """
 
 from dataclasses import dataclass
 
 
-@dataclass
+# ---------------------------------------------------------
+# Basic Rectangle
+# ---------------------------------------------------------
+
+@dataclass(frozen=True)
 class Rect:
+
     x: int
     y: int
     width: int
     height: int
 
+    @property
+    def right(self):
+        return self.x + self.width
+
+    @property
+    def bottom(self):
+        return self.y + self.height
+
+    @property
+    def centre_x(self):
+        return self.x + self.width // 2
+
+    @property
+    def centre_y(self):
+        return self.y + self.height // 2
+
+
+# ---------------------------------------------------------
+# Layout
+# ---------------------------------------------------------
 
 class Layout:
 
-    def __init__(
-        self,
-        page_width=2480,
-        page_height=3508,
-        margin=80,
-        columns=4,
-        thumb_width=500,
-        thumb_height=281,
-        h_gap=40,
-        v_gap=80,
-    ):
+    PAGE_WIDTH = 3508
+    PAGE_HEIGHT = 2480
 
-        self.page_width = page_width
-        self.page_height = page_height
-        self.margin = margin
+    LEFT_MARGIN = 180
+    RIGHT_MARGIN = 80
+    TOP_MARGIN = 60
+    BOTTOM_MARGIN = 60
 
-        self.columns = columns
+    LABEL_WIDTH = 170
 
-        self.thumb_width = thumb_width
-        self.thumb_height = thumb_height
+    FRAME_COUNT = 24
 
-        self.h_gap = h_gap
-        self.v_gap = v_gap
+    GRID_LEFT = LEFT_MARGIN + LABEL_WIDTH
 
-    def thumbnail_rect(self, index):
+    GRID_WIDTH = PAGE_WIDTH - GRID_LEFT - RIGHT_MARGIN
 
-        col = index % self.columns
-        row = index // self.columns
+    FRAME_WIDTH = GRID_WIDTH // FRAME_COUNT
 
-        x = self.margin + col * (self.thumb_width + self.h_gap)
-        y = self.margin + row * (self.thumb_height + self.v_gap)
+    ROW_HEIGHTS = {
+        "dialogue": 70,
+        "waveform": 120,
+        "frames": 40,
+        "phonemes": 60,
+        "mouth": 180,
+        "hold": 40,
+        "body": 55,
+        "head": 55,
+        "eyes": 55,
+        "misc": 55,
+        "notes": 150,
+    }
+
+    def __init__(self):
+
+        self.rows = {}
+
+        y = self.TOP_MARGIN
+
+        for name, height in self.ROW_HEIGHTS.items():
+
+            self.rows[name] = Rect(
+                self.GRID_LEFT,
+                y,
+                self.GRID_WIDTH,
+                height
+            )
+
+            y += height
+
+    # -------------------------------------------------
+
+    def row(self, name):
+
+        return self.rows[name]
+
+    # -------------------------------------------------
+
+    def frame(self, index):
 
         return Rect(
-            x=x,
-            y=y,
-            width=self.thumb_width,
-            height=self.thumb_height,
+            self.GRID_LEFT + index * self.FRAME_WIDTH,
+            self.row("frames").y,
+            self.FRAME_WIDTH,
+            self.row("notes").bottom - self.row("frames").y
         )
+
+    # -------------------------------------------------
+
+    def cell(self, row_name, frame):
+
+        row = self.row(row_name)
+
+        return Rect(
+            self.GRID_LEFT + frame * self.FRAME_WIDTH,
+            row.y,
+            self.FRAME_WIDTH,
+            row.height
+        )
+
+    # -------------------------------------------------
+
+    def mouth_cell(self, frame):
+
+        return self.cell("mouth", frame)
+
+    # -------------------------------------------------
+
+    def hold_cell(self, frame):
+
+        return self.cell("hold", frame)
+
+    # -------------------------------------------------
+
+    def body_cell(self, frame):
+
+        return self.cell("body", frame)
+
+    # -------------------------------------------------
+
+    def head_cell(self, frame):
+
+        return self.cell("head", frame)
+
+    # -------------------------------------------------
+
+    def eyes_cell(self, frame):
+
+        return self.cell("eyes", frame)
+
+    # -------------------------------------------------
+
+    def misc_cell(self, frame):
+
+        return self.cell("misc", frame)

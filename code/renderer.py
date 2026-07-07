@@ -1,205 +1,281 @@
 """
 renderer.py
 
-Performance Sheet Renderer
+Performance X Renderer
+Version 0.1.0
 """
 
+from PIL import Image
+from PIL import ImageDraw
+from PIL import ImageFont
+
 import cv2
-import numpy as np
-
-import config
-
-
-# --------------------------------------------------------
-# Layout
-# --------------------------------------------------------
-
-LEFT = 160
-RIGHT = 80
-
-TOP = 60
-
-FRAME_WIDTH = 90
-
-ROWS = {
-    "dialogue": 60,
-    "waveform": 120,
-    "frames": 180,
-    "phonemes": 220,
-    "mouth": 270,
-    "hold": 390,
-    "body": 440,
-    "head": 490,
-    "eyes": 540,
-    "misc": 590,
-}
 
 
 class Renderer:
 
+    # -----------------------------------------------------
+
+    PAGE_WIDTH = 3508
+    PAGE_HEIGHT = 2480
+
+    LEFT_MARGIN = 180
+    RIGHT_MARGIN = 80
+
+    TOP_MARGIN = 60
+
+    FRAME_COUNT = 24
+
+    FRAME_WIDTH = 120
+
+    ROWS = {
+        "dialogue": 100,
+        "waveform": 190,
+        "frames": 330,
+        "phonemes": 390,
+        "mouth": 470,
+        "hold": 670,
+        "body": 780,
+        "head": 880,
+        "eyes": 980,
+        "misc": 1080,
+        "notes": 1200,
+    }
+
+    FONT = "/System/Library/Fonts/Supplemental/Arial.ttf"
+
+    # -----------------------------------------------------
+
     def __init__(self):
 
-        self.page = np.full(
+        self.page = Image.new(
+            "RGB",
             (
-                config.PAGE_HEIGHT,
-                config.PAGE_WIDTH,
-                3
+                self.PAGE_WIDTH,
+                self.PAGE_HEIGHT
             ),
-            255,
-            dtype=np.uint8
+            "white"
         )
 
-    # ----------------------------------------------------
+        self.draw = ImageDraw.Draw(self.page)
+
+        self.title_font = ImageFont.truetype(
+            self.FONT,
+            36
+        )
+
+        self.label_font = ImageFont.truetype(
+            self.FONT,
+            20
+        )
+
+        self.small_font = ImageFont.truetype(
+            self.FONT,
+            16
+        )
+
+    # -----------------------------------------------------
+
+    def render(self, performance_page):
+
+        self.draw_title()
+
+        self.draw_grid()
+
+        self.draw_dialogue(
+            performance_page.dialogue
+        )
+
+        self.draw_mouth_events(
+            performance_page
+        )
+
+    # -----------------------------------------------------
+
+    def draw_title(self):
+
+        self.draw.text(
+            (40, 30),
+            "Performance X",
+            fill="black",
+            font=self.title_font
+        )
+
+    # -----------------------------------------------------
+
+    def draw_dialogue(self, dialogue):
+
+        self.draw.text(
+            (
+                self.LEFT_MARGIN + 10,
+                self.ROWS["dialogue"] + 10
+            ),
+            dialogue,
+            fill="black",
+            font=self.label_font
+        )
+
+    # -----------------------------------------------------
 
     def draw_grid(self):
 
-        x0 = LEFT
-        x1 = LEFT + FRAME_WIDTH * 24
+        left = self.LEFT_MARGIN
 
-        #
-        # Horizontal lines
-        #
+        right = left + self.FRAME_COUNT * self.FRAME_WIDTH
 
-        for row in ROWS.values():
+        labels = [
+            "Dialogue",
+            "Waveform",
+            "Frames",
+            "Phonemes",
+            "Mouth",
+            "Hold",
+            "Body",
+            "Head",
+            "Eyes",
+            "Misc",
+            "Notes"
+        ]
 
-            cv2.line(
-                self.page,
-                (LEFT, row),
-                (x1, row),
-                (210, 210, 210),
-                1
+        for label in labels:
+
+            y = self.ROWS[label.lower()]
+
+            self.draw.line(
+                (
+                    left,
+                    y,
+                    right,
+                    y
+                ),
+                fill=(190, 190, 190),
+                width=1
+            )
+
+            self.draw.text(
+                (
+                    30,
+                    y + 8
+                ),
+                label,
+                fill="black",
+                font=self.label_font
             )
 
         #
-        # Bottom line
+        # Bottom
         #
 
-        cv2.line(
-            self.page,
-            (LEFT, 640),
-            (x1, 640),
-            (210, 210, 210),
-            1
+        self.draw.line(
+            (
+                left,
+                2200,
+                right,
+                2200
+            ),
+            fill=(190, 190, 190),
+            width=1
         )
 
         #
-        # Vertical frame lines
+        # Frame columns
         #
 
         for i in range(25):
 
-            x = LEFT + i * FRAME_WIDTH
+            x = left + i * self.FRAME_WIDTH
 
-            cv2.line(
-                self.page,
-                (x, ROWS["frames"]),
-                (x, 640),
-                (220, 220, 220),
-                1
+            self.draw.line(
+                (
+                    x,
+                    self.ROWS["frames"],
+                    x,
+                    2200
+                ),
+                fill=(220, 220, 220),
+                width=1
             )
 
         #
-        # Left labels
-        #
-
-        labels = [
-            ("Dialogue", ROWS["dialogue"] + 18),
-            ("Waveform", ROWS["waveform"] + 18),
-            ("Frame", ROWS["frames"] + 18),
-            ("Phoneme", ROWS["phonemes"] + 18),
-            ("Mouth", ROWS["mouth"] + 18),
-            ("Hold", ROWS["hold"] + 18),
-            ("Body", ROWS["body"] + 18),
-            ("Head", ROWS["head"] + 18),
-            ("Eyes", ROWS["eyes"] + 18),
-            ("Misc", ROWS["misc"] + 18),
-        ]
-
-        for text, y in labels:
-
-            cv2.putText(
-                self.page,
-                text,
-                (20, y),
-                cv2.FONT_HERSHEY_SIMPLEX,
-                0.55,
-                (0, 0, 0),
-                1
-            )
-
-        #
-        # Frame Numbers
+        # Frame numbers
         #
 
         for i in range(24):
 
-            x = LEFT + i * FRAME_WIDTH
+            x = left + i * self.FRAME_WIDTH
 
-            cv2.putText(
-                self.page,
+            self.draw.text(
+                (
+                    x + 48,
+                    self.ROWS["frames"] + 12
+                ),
                 str(i),
-                (x + 34, ROWS["frames"] + 18),
-                cv2.FONT_HERSHEY_SIMPLEX,
-                0.45,
-                (0, 0, 0),
-                1
+                fill="black",
+                font=self.small_font
             )
 
-    # ----------------------------------------------------
+    # -----------------------------------------------------
 
-    def draw_dialogue(self, text):
+    def draw_mouth_events(self, page):
 
-        cv2.putText(
-            self.page,
-            text,
-            (LEFT + 10, ROWS["dialogue"] + 18),
-            cv2.FONT_HERSHEY_SIMPLEX,
-            0.65,
-            (0, 0, 0),
-            2
-        )
+        thumb_w = 90
+        thumb_h = 70
 
-    # ----------------------------------------------------
+        for event in page.mouth_events:
 
-    def draw_mouths(self, performance_page):
+            frame = event.frame - page.start_frame
 
-        thumb_w = 70
-        thumb_h = 50
+            x = self.LEFT_MARGIN + frame * self.FRAME_WIDTH + 15
 
-        for event in performance_page.mouth_events:
+            y = self.ROWS["mouth"] + 10
 
-            frame = event.frame - performance_page.start_frame
+            #
+            # OpenCV -> Pillow
+            #
 
-            x = LEFT + frame * FRAME_WIDTH + 10
-
-            y = ROWS["mouth"] + 8
-
-            thumb = cv2.resize(
+            rgb = cv2.cvtColor(
                 event.image,
-                (thumb_w, thumb_h)
+                cv2.COLOR_BGR2RGB
             )
 
-            self.page[
-                y:y + thumb_h,
-                x:x + thumb_w
-            ] = thumb
+            image = Image.fromarray(rgb)
+
+            image = image.resize(
+                (
+                    thumb_w,
+                    thumb_h
+                )
+            )
+
+            self.page.paste(
+                image,
+                (
+                    x,
+                    y
+                )
+            )
 
             #
             # Hold Bar
             #
 
-            hold_end = x + FRAME_WIDTH * event.hold_length
+            x2 = x + event.hold_length * self.FRAME_WIDTH
 
-            cv2.line(
-                self.page,
-                (x + thumb_w + 5, ROWS["hold"] + 20),
-                (hold_end - 5, ROWS["hold"] + 20),
-                (0, 0, 0),
-                2
+            self.draw.line(
+                (
+                    x + thumb_w,
+                    self.ROWS["hold"] + 20,
+                    x2,
+                    self.ROWS["hold"] + 20
+                ),
+                fill="black",
+                width=3
             )
 
-    # ----------------------------------------------------
+    # -----------------------------------------------------
+
+    # -----------------------------------------------------
 
     def save(self, filename):
 
-        cv2.imwrite(filename, self.page)
+        self.page.save(str(filename))
