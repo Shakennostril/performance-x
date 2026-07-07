@@ -1,8 +1,8 @@
 # Python
 __pycache__/
-*.pyc
+*.py[cod]
 
-# Virtual environment
+# Virtual environments
 .venv/
 
 # macOS
@@ -11,9 +11,12 @@ __pycache__/
 # VS Code
 .vscode/
 
-# Output files
-output/*.png
-output/*.pdf
+# Generated output
+output/
 
-# Temporary
-*.log
+# Archives
+*.zip
+
+# Python caches
+.pytest_cache/
+.mypy_cache/
